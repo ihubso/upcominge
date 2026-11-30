@@ -107,6 +107,60 @@
         }
     }
 
+    /* Floating contact buttons */
+    .floating-contact {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 2147483640;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .floating-contact a {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .floating-contact a:hover {
+        transform: translateY(-3px) scale(1.04);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+    }
+
+    .floating-contact i {
+        font-size: 25px;
+    }
+
+    .floating-whatsapp {
+        background: #25D366;
+    }
+
+    .floating-call {
+        background: #2563eb;
+    }
+
+    @media (max-width: 480px) {
+        .floating-contact {
+            right: 14px;
+            bottom: 14px;
+            gap: 10px;
+        }
+
+        .floating-contact a {
+            width: 52px;
+            height: 52px;
+        }
+    }
+
     /* ============================================
        ZOOM MODAL
        ============================================ */
@@ -1661,8 +1715,22 @@
         </div>
     </footer>
 
-
-
+    <div class="floating-contact" aria-label="Contact options">
+        <a class="floating-whatsapp"
+           href="https://wa.me/2250507467651"
+           target="_blank"
+           rel="noopener noreferrer"
+           aria-label="Chat on WhatsApp"
+           title="WhatsApp">
+            <i class="fab fa-whatsapp" aria-hidden="true"></i>
+        </a>
+        <a class="floating-call"
+           href="tel:+2250507467651"
+           aria-label="Call us"
+           title="Call">
+            <i class="fas fa-phone" aria-hidden="true"></i>
+        </a>
+    </div>
 
 
 </body>
