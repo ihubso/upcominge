@@ -48,7 +48,7 @@ function updateFloatingContact(product) {
     const productId = new URLSearchParams(window.location.search).get('product');
 
     const productUrl = productId
-        ? `${window.location.origin}/item/?product=${encodeURIComponent(productId)}`
+        ? `${window.location.origin}/api/item?product=${encodeURIComponent(productId)}`
         : window.location.origin + window.location.pathname;
 
     const isFrench = (localStorage.getItem('language') || document.documentElement.lang || 'fr')
