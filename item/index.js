@@ -45,7 +45,6 @@ function updateFloatingContact(product) {
 
     const productName = product?.name || t('product', 'Produit');
 
-    // Extract ONLY the product ID, excluding all customer/order information
     const productId = new URLSearchParams(window.location.search).get('product');
 
     const productUrl = productId
