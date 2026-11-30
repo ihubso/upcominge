@@ -36,6 +36,34 @@
         }
         return fallback || key;
     }
+
+    function updateFloatingContact(product) {
+        const whatsappButton = document.querySelector('[data-floating-whatsapp]');
+        const callButton = document.querySelector('[data-floating-call]');
+        if (!whatsappButton || !callButton) return;
+
+        const productName = product?.name || t('product', 'Produit');
+        const productUrl = window.location.href;
+        const isFrench = (localStorage.getItem('language') || document.documentElement.lang || 'fr')
+            .toLowerCase().startsWith('fr');
+
+        const whatsappLabel = isFrench
+            ? t('chat_whatsapp', 'Discuter sur WhatsApp')
+            : t('chat_whatsapp', 'Chat on WhatsApp');
+        const callLabel = isFrench
+            ? t('call_us', 'Nous appeler')
+            : t('call_us', 'Call us');
+        const whatsappMessage = isFrench
+            ? `Bonjour, je souhaite avoir des informations sur cet article : ${productName}\n${productUrl}`
+            : `Hello, I would like information about this item: ${productName}\n${productUrl}`;
+
+        whatsappButton.href = `https://wa.me/2250507467651?text=${encodeURIComponent(whatsappMessage)}`;
+        whatsappButton.setAttribute('aria-label', whatsappLabel);
+        whatsappButton.title = whatsappLabel;
+
+        callButton.setAttribute('aria-label', callLabel);
+        callButton.title = callLabel;
+    }
 function escapeHtml(s) {
     return String(s ?? '')
         .replace(/&/g, '&amp;')
@@ -971,6 +999,7 @@ offers: {
         currentProduct = product;
         currentProductId = product.id;
         document.title = `${product.name} · Success Technology`;
+        updateFloatingContact(product);
 
       renderBreadcrumb(product);
 
@@ -1044,7 +1073,18 @@ if (product.stock !== undefined) {
 }
 
 if (product.view !== undefined) {
-    specItems.push({ label: t('views', 'Views'), value: `<span class="text-blue-600 font-semibold">${product.view}</span>` });
+    const viewCount = Number(product.view) || 0;
+    const isFrench = (localStorage.getItem('language') || document.documentElement.lang || 'en')
+        .toLowerCase().startsWith('fr');
+    const viewLabel = isFrench ? t('item_interest', 'Intérêt pour cet article') : t('item_interest', 'Item interest');
+    const viewText = isFrench
+        ? (viewCount === 1
+            ? `${viewCount} personne a vu cet article`
+            : `${viewCount} personnes ont vu cet article`)
+        : (viewCount === 1
+            ? `${viewCount} person has viewed this item`
+            : `${viewCount} people have viewed this item`);
+    specItems.push({ label: viewLabel, value: `<span class="text-blue-600 font-semibold">${viewText}</span>` });
 }
 
 // ---- Render grid ----
