@@ -37,33 +37,44 @@
         return fallback || key;
     }
 
-    function updateFloatingContact(product) {
-        const whatsappButton = document.querySelector('[data-floating-whatsapp]');
-        const callButton = document.querySelector('[data-floating-call]');
-        if (!whatsappButton || !callButton) return;
 
-        const productName = product?.name || t('product', 'Produit');
-        const productUrl = window.location.href;
-        const isFrench = (localStorage.getItem('language') || document.documentElement.lang || 'fr')
-            .toLowerCase().startsWith('fr');
+function updateFloatingContact(product) {
+    const whatsappButton = document.querySelector('[data-floating-whatsapp]');
+    const callButton = document.querySelector('[data-floating-call]');
+    if (!whatsappButton || !callButton) return;
 
-        const whatsappLabel = isFrench
-            ? t('chat_whatsapp', 'Discuter sur WhatsApp')
-            : t('chat_whatsapp', 'Chat on WhatsApp');
-        const callLabel = isFrench
-            ? t('call_us', 'Nous appeler')
-            : t('call_us', 'Call us');
-        const whatsappMessage = isFrench
-            ? `Bonjour, je souhaite avoir des informations sur cet article : ${productName}\n${productUrl}`
-            : `Hello, I would like information about this item: ${productName}\n${productUrl}`;
+    const productName = product?.name || t('product', 'Produit');
 
-        whatsappButton.href = `https://wa.me/2250507467651?text=${encodeURIComponent(whatsappMessage)}`;
-        whatsappButton.setAttribute('aria-label', whatsappLabel);
-        whatsappButton.title = whatsappLabel;
+    // Extract ONLY the product ID, excluding all customer/order information
+    const productId = new URLSearchParams(window.location.search).get('product');
 
-        callButton.setAttribute('aria-label', callLabel);
-        callButton.title = callLabel;
-    }
+    const productUrl = productId
+        ? `${window.location.origin}/item/?product=${encodeURIComponent(productId)}`
+        : window.location.origin + window.location.pathname;
+
+    const isFrench = (localStorage.getItem('language') || document.documentElement.lang || 'fr')
+        .toLowerCase().startsWith('fr');
+
+    const whatsappLabel = isFrench
+        ? t('chat_whatsapp', 'Discuter sur WhatsApp')
+        : t('chat_whatsapp', 'Chat on WhatsApp');
+
+    const callLabel = isFrench
+        ? t('call_us', 'Nous appeler')
+        : t('call_us', 'Call us');
+
+    const whatsappMessage = isFrench
+        ? `Bonjour, je souhaite avoir des informations sur cet article : ${productName}\n${productUrl}`
+        : `Hello, I would like information about this item: ${productName}\n${productUrl}`;
+
+    whatsappButton.href = `https://wa.me/2250507467651?text=${encodeURIComponent(whatsappMessage)}`;
+    whatsappButton.setAttribute('aria-label', whatsappLabel);
+    whatsappButton.title = whatsappLabel;
+
+    callButton.setAttribute('aria-label', callLabel);
+    callButton.title = callLabel;
+}
+
 function escapeHtml(s) {
     return String(s ?? '')
         .replace(/&/g, '&amp;')
