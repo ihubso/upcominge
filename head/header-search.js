@@ -2002,6 +2002,9 @@ footer { background: #0f172a; color: #e2e8f0; padding: 40px 30px; display: grid;
                                 <button class="st-account-dropdown-item" id="stSettingsBtn">
                                     <i class="fas fa-cog"></i> <span data-translate="settings">Settings</span>
                                 </button>
+                                <button class="st-account-dropdown-item" type="button" data-st-christmas-toggle aria-pressed="true">
+                                    <i class="fas fa-snowflake" aria-hidden="true"></i> <span data-st-christmas-label>Christmas: On</span>
+                                </button>
                                 <button class="st-account-dropdown-item danger" id="stLogoutBtn" style="display:none;" >
                                     <i class="fas fa-sign-out-alt"></i> <span data-translate="logout">Logout</span>
                                 </button>
@@ -2148,6 +2151,9 @@ footer { background: #0f172a; color: #e2e8f0; padding: 40px 30px; display: grid;
                 </button>
                 <button class="st-account-dropdown-item" id="andstSettingsBtn">
                 <i class="fas fa-cog"></i> <span data-translate="settings">Settings</span>
+                </button>
+                <button class="st-mobile-nav-link" type="button" data-st-christmas-toggle aria-pressed="true">
+                    <i class="fas fa-snowflake" aria-hidden="true"></i> <span data-st-christmas-label>Christmas: On</span>
                 </button>
                 </div>
 

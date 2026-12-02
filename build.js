@@ -15,7 +15,8 @@ const headerFiles = [
   'header-search.js',
   'general-push.js',
   'push-notifications.js',
-  'header-init.js'
+  'header-init.js',
+  'christmas.js'
 ];
 
 async function buildHeaderBundle() {
