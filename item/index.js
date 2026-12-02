@@ -41,6 +41,7 @@
 function updateFloatingContact(product) {
     const whatsappButton = document.querySelector('[data-floating-whatsapp]');
     const callButton = document.querySelector('[data-floating-call]');
+   callButton.classList.add('hidden');
     if (!whatsappButton || !callButton) return;
 
     const productName = product?.name || t('product', 'Produit');
