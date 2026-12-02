@@ -111,7 +111,7 @@
     .floating-contact {
         position: fixed;
         right: 20px;
-        bottom: 20px;
+        bottom: 5%;
         z-index: 2147483640;
         display: flex;
         flex-direction: column;
@@ -151,7 +151,7 @@
     @media (max-width: 480px) {
         .floating-contact {
             right: 14px;
-            bottom: 14px;
+            bottom: 60px;
             gap: 10px;
         }
 
@@ -1678,6 +1678,24 @@
             Drag to pan • Pinch to zoom
         </div>
     </div>
+        <div class="floating-contact" aria-label="Contact options">
+        <a class="floating-whatsapp"
+           href="https://wa.me/2250507467651"
+           target="_blank"
+           rel="noopener noreferrer"
+           aria-label="Discuter sur WhatsApp"
+           title="WhatsApp"
+           data-floating-whatsapp>
+            <i class="fab fa-whatsapp" aria-hidden="true"></i>
+        </a>
+        <a class="floating-call"
+           href="tel:+2250506452700"
+           aria-label="Nous appeler"
+           title="Nous appeler"
+           data-floating-call>
+            <i class="fas fa-phone" aria-hidden="true"></i>
+        </a>
+    </div>
     </main>
 
     <!-- Footer -->
@@ -1715,24 +1733,6 @@
         </div>
     </footer>
 
-    <div class="floating-contact" aria-label="Contact options">
-        <a class="floating-whatsapp"
-           href="https://wa.me/2250507467651"
-           target="_blank"
-           rel="noopener noreferrer"
-           aria-label="Discuter sur WhatsApp"
-           title="WhatsApp"
-           data-floating-whatsapp>
-            <i class="fab fa-whatsapp" aria-hidden="true"></i>
-        </a>
-        <a class="floating-call"
-           href="tel:+2250507467651"
-           aria-label="Nous appeler"
-           title="Nous appeler"
-           data-floating-call>
-            <i class="fas fa-phone" aria-hidden="true"></i>
-        </a>
-    </div>
 
 
 </body>
