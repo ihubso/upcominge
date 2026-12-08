@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     const { data: products, error } = await supabase
       .from('products')
       .select(`
-        id, name, price, brand, stock, description,
+        id, name, price, brand, stock, description, specs, image,
         categories:category_id ( slug, name )
       `)
       .order('created_at', { ascending: false })
@@ -54,10 +54,26 @@ export default async function handler(req, res) {
       // ✅ Fixed product URL: uses ?product= query param
       txt += `- [${p.name}](${SITE_URL}/item/?product=${encodeURIComponent(p.id)}): `;
       txt += `${p.brand || ''}${p.brand && catName ? ' ' : ''}${catName} — cfa${p.price} — ${inStock}\n`;
+      txt += `  ID: ${p.id}\n`;
 
       // ✅ Add category URL as a separate line so AI knows the correct slug
       if (catSlug) {
-        txt += `  Category: [${catName}](${SITE_URL}/category/?category=${catSlug})\n`;
+        txt += `  Category: [${catName}](${SITE_URL}/category/?category=${encodeURIComponent(catSlug)})\n`;
+      }
+
+      if (p.description) {
+        txt += `  Description: ${String(p.description).replace(/\s*\n\s*/g, ' ').trim()}\n`;
+      }
+
+      if (p.specs) {
+        const specs = typeof p.specs === 'string'
+          ? p.specs
+          : JSON.stringify(p.specs);
+        txt += `  Specifications: ${specs.replace(/\s*\n\s*/g, ' ').trim()}\n`;
+      }
+
+      if (p.image) {
+        txt += `  Image: ![${p.name}](${p.image})\n`;
       }
     }
 
