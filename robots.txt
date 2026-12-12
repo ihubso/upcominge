@@ -2,3 +2,8 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.suctech.store/sitemap.xml
+Sitemap: https://www.suctech.store/sitemapproducts.xml
+Sitemap: https://www.suctech.store/sitemapcategories.xml
+Sitemap: https://www.suctech.store/sitemapnameproducts.xml
+
+# LLM-friendly catalog: https://www.suctech.store/llms.txt
