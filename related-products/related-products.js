@@ -84,78 +84,86 @@ async function fetchAllProducts() {
     /* ============================================================
        RENDER CARDS (fixed HTML)
        ============================================================ */
-    function renderProductCards(products, container) {
-        if (!container) return;
+function renderProductCards(products, container) {
+    if (!container) return;
 
-        if (!products?.length) {
-            container.innerHTML = `
-                <div style="text-align:center;padding:60px 20px;color:#94A3B8;grid-column:1/-1;">
-                    <i class="fas fa-box-open" style="font-size:48px;display:block;margin-bottom:16px;color:#E2E8F0;"></i>
-                    <p style="font-size:16px;font-weight:500;" data-translate="no_products_found">No products found</p>
-                    <p style="font-size:14px;margin-top:4px;" data-translate="check_back_later">Check back later for new arrivals</p>
-                </div>`;
-            return;
-        }
-
-        let html = '';
-        products.forEach(product => {
-            const image        = product.image || product.images?.[0] || 'https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product';
-            const price        = product.price || 0;
-            const originalPrice = product.originalPrice || price;
-            const discount     = product.discount || 0;
-            const isNew        = product.isNew  || false;
-            const isHot        = product.isHot  || false;
-            const rating       = product.rating || 0;
-            const reviewCount  = product.reviewCount || 0;
-
-            let discountPercent = 0;
-            if (discount > 0) discountPercent = discount;
-            else if (originalPrice > price && originalPrice > 0)
-                discountPercent = Math.round(((originalPrice - price) / originalPrice) * 100);
-
-            const starsHtml = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
-            const isInWishlist = window.STHeader?.AppState?.wishlist?.includes(product.id) || false;
-
-            html += `
-                <div class="rp-card" data-product-id="${product.id}">
-                    <div class="rp-card-image" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
-                        <img src="${image}" alt="${product.name || 'Product'}" loading="lazy"
-                             onerror="this.src='https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product'">
-                        ${discountPercent > 0 ? `<span class="rp-deal-badge" data-translate="badge_discount">-${discountPercent}%</span>` : ''}
-                        ${isNew && !discountPercent ? `<span class="rp-new-badge" data-translate="badge_new">✨ New</span>` : ''}
-                        ${isHot && !discountPercent && !isNew ? `<span class="rp-hot-badge" data-translate="badge_hot">⚡ Hot</span>` : ''}
-                        <button class="rp-wishlist-btn ${isInWishlist ? 'active' : ''}"
-                                data-product-id="${product.id}"
-                                onclick="event.stopPropagation(); toggleRandomWishlist('${product.id}')"
-                                aria-label="Add to wishlist">
-                            <i class="fas fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="rp-card-body" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
-                        <h4 class="rp-card-title">${product.name || 'Unknown Product'}</h4>
-                        ${product.brand ? `<p class="rp-card-brand">${product.brand}</p>` : ''}
-                        <div class="rp-card-price">
-                            <span class="rp-current-price"> ${window.formatCFA(price)}</span>
-                            ${discountPercent > 0 ? `<span class="rp-original-price"> ${window.formatCFA(originalPrice)}</span>` : ''}
-                        </div>
-                        ${rating > 0 ? `
-                            <div class="rp-card-rating">
-                                <span class="rp-stars">${starsHtml}</span>
-                                <span class="rp-reviews">(${reviewCount || 0})</span>
-                            </div>` : ''}
-                    </div>
-                    <div class="rp-card-actions">
-                        <a class="rp-btn-view"
-                           onclick="window.navigateWithUserInfo('/item/?product=${product.id}'); return false;"
-                           data-translate="view_details">
-                            <i class="fas fa-eye"></i>
-                        </a>
-                    </div>
-                </div>`;
-        });
-
-        container.innerHTML = html;
+    if (!products?.length) {
+        container.innerHTML = `
+            <div style="text-align:center;padding:60px 20px;color:#94A3B8;grid-column:1/-1;">
+                <i class="fas fa-box-open" style="font-size:48px;display:block;margin-bottom:16px;color:#E2E8F0;"></i>
+                <p style="font-size:16px;font-weight:500;" data-translate="no_products_found">No products found</p>
+                <p style="font-size:14px;margin-top:4px;" data-translate="check_back_later">Check back later for new arrivals</p>
+            </div>`;
+        return;
     }
+
+    let html = '';
+    products.forEach(product => {
+        const image = product.image || product.images?.[0] || 'https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product';
+
+        /* ────────────────────────────────────────────────
+           REAL DB FIELDS (from get_all_products + deals join):
+             product.price            → base price
+             product.deal_discount    → % off (0 = no deal)
+             product.discounted_price → final price if deal
+             product.is_deal          → boolean
+           ──────────────────────────────────────────────── */
+        const basePrice  = Number(product.price || 0);
+        const hasDeal    = product.is_deal === true || Number(product.deal_discount || 0) > 0;
+        const discountPct = hasDeal ? Math.round(Number(product.deal_discount || 0)) : 0;
+        const finalPrice = hasDeal
+            ? Number(product.discounted_price || (basePrice * (1 - discountPct / 100)))
+            : basePrice;
+        const originalPrice = hasDeal ? basePrice : null;
+
+        const isNew       = product.isNew  === true;
+        const isHot       = product.isHot  === true;
+        const rating      = Number(product.rating || 0);
+        const reviewCount = Number(product.reviewCount || 0);
+
+        const starsHtml = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
+        const isInWishlist = window.STHeader?.AppState?.wishlist?.includes(product.id) || false;
+
+        html += `
+            <div class="rp-card" data-product-id="${product.id}">
+                <div class="rp-card-image" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
+                    <img src="${image}" alt="${product.name || 'Product'}" loading="lazy"
+                         onerror="this.src='https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product'">
+                    ${discountPct > 0 ? `<span class="rp-deal-badge" data-translate="badge_discount">-${discountPct}%</span>` : ''}
+                    ${isNew && discountPct === 0 ? `<span class="rp-new-badge" data-translate="badge_new">✨ New</span>` : ''}
+                    ${isHot && discountPct === 0 && !isNew ? `<span class="rp-hot-badge" data-translate="badge_hot">⚡ Hot</span>` : ''}
+                    <button class="rp-wishlist-btn ${isInWishlist ? 'active' : ''}"
+                            data-product-id="${product.id}"
+                            onclick="event.stopPropagation(); toggleRandomWishlist('${product.id}')"
+                            aria-label="Add to wishlist">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                </div>
+                <div class="rp-card-body" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
+                    <h4 class="rp-card-title">${product.name || 'Unknown Product'}</h4>
+                    ${product.brand ? `<p class="rp-card-brand">${product.brand}</p>` : ''}
+                    <div class="rp-card-price">
+                        <span class="rp-current-price">${window.formatCFA(finalPrice)}</span>
+                        ${hasDeal ? `<span class="rp-original-price">${window.formatCFA(originalPrice)}</span>` : ''}
+                    </div>
+                    ${rating > 0 ? `
+                        <div class="rp-card-rating">
+                            <span class="rp-stars">${starsHtml}</span>
+                            <span class="rp-reviews">(${reviewCount})</span>
+                        </div>` : ''}
+                </div>
+                <div class="rp-card-actions">
+                    <a class="rp-btn-view"
+                       onclick="window.navigateWithUserInfo('/item/?product=${product.id}'); return false;"
+                       data-translate="view_details">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                </div>
+            </div>`;
+    });
+
+    container.innerHTML = html;
+}
 
     /* ============================================================
        WISHLIST TOGGLE
@@ -745,26 +753,33 @@ function injectStyles() {
             transform: scale(0.95);
         }
 
-        .rp-btn-view {
-            padding: 8px 14px;
-            border: 2px solid #E2E8F0;
-            background: transparent;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            color: #0F172A;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-        }
+  .rp-btn-view{
+    /* Layout & Sizing */
+    display: flex;
+    width: 100%;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    box-sizing: border-box;
 
-        .rp-btn-view:hover {
-            border-color: #6C3CE1;
-            color: #6C3CE1;
-            background: rgba(108, 60, 225, 0.05);
-        }
+    /* Colors & Branding */
+    background-color: #6C3CE1;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+
+    /* Typography */
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+
+    /* Interaction & Effects */
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 6px -1px rgba(108, 60, 225, 0.1), 
+                0 2px 4px -1px rgba(108, 60, 225, 0.06);
+}
 
         @keyframes rp-spin {
             to { transform: rotate(360deg); }
@@ -809,10 +824,7 @@ function injectStyles() {
             .rp-btn-cart i {
                 font-size: 12px;
             }
-            .rp-btn-view {
-                font-size: 12px;
-                padding: 6px 12px;
-            }
+     
             .rp-wishlist-btn {
                 width: 30px;
                 height: 30px;
@@ -861,11 +873,7 @@ function injectStyles() {
             .rp-btn-cart i {
                 display: none;
             }
-            .rp-btn-view {
-                font-size: 10px;
-                padding: 6px 10px;
-                min-width: 30px;
-            }
+      
             .rp-card-rating {
                 font-size: 11px;
             }

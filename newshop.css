@@ -944,7 +944,39 @@ footer .deal-countdown .unit .lbl {
 
   background-blend-mode: normal !important;
 }
+/* Container Heading */
+.related-section h2 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 28px;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 40px 0 32px 0;
+    text-align: center;
+}
 
+/* Icon */
+.related-section h2 i.fas.fa-boxes {
+    color: #6C3CE1;
+    font-size: 32px;
+    background: rgba(108, 60, 225, 0.1);
+    padding: 12px;
+    border-radius: 50%;
+    margin-bottom: 4px;
+}
+
+/* Accent Underline (Added via JS in preview) */
+.related-section h2::after {
+    content: "";
+    width: 60px;
+    height: 4px;
+    background-color: #6C3CE1;
+    border-radius: 2px;
+    margin-top: 12px;
+}
 /* Hide the extra dark layers (shadow overlays) */
 .hero-slide-content::before,
 .hero-slide-content::after {

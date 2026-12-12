@@ -135,87 +135,96 @@ async function fetchReviewsFromDB() {
     /* ============================================================
        RENDER HOT PRODUCTS
        ============================================================ */
-    async function renderHotProducts(products, containerId = 'hotProducts') {
-        const container = document.getElementById(containerId);
-        if (!container) return;
+ async function renderHotProducts(products, containerId = 'hotProducts') {
+    const container = document.getElementById(containerId);
+    if (!container) return;
 
-        if (!products?.length) {
-            container.innerHTML = `
-                <div class="hot-products-header">
-                    <h2><i class="fas fa-fire"></i> <span data-translate="hot_products_title">Hot Products</span></h2>
-                    <a href="/product/?filter=hot" class="hot-view-all" data-translate="view_all">View All <i class="fas fa-arrow-right"></i></a>
-                </div>
-                <div style="text-align:center;padding:40px 20px;background:#f8fafc;border-radius:16px;">
-                    <p style="color:#94A3B8;font-size:16px;" data-translate="no_hot_products">No hot products available</p>
-                </div>`;
-            if (typeof translateUI === 'function') translateUI();
-            return;
-        }
-
-        _cachedReviews = await fetchReviewsFromDB();
-
-        let html = `
+    if (!products?.length) {
+        container.innerHTML = `
             <div class="hot-products-header">
                 <h2><i class="fas fa-fire"></i> <span data-translate="hot_products_title">Hot Products</span></h2>
                 <a href="/product/?filter=hot" class="hot-view-all" data-translate="view_all">View All <i class="fas fa-arrow-right"></i></a>
             </div>
-            <div class="hot-products-grid">`;
-
-        products.forEach(product => {
-            const image = product.image || product.images?.[0] || 'https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product';
-            const price = product.price || 0;
-            const originalPrice = product.originalPrice || price;
-            const discount = product.discount || 0;
-            const rating = getAverageRating(product.id);
-            const reviewCount = getReviewCount(product.id);
-
-            let discountPercent = 0;
-            if (discount > 0) discountPercent = discount;
-            else if (originalPrice > price && originalPrice > 0)
-                discountPercent = Math.round(((originalPrice - price) / originalPrice) * 100);
-
-            const starsHtml = renderStars(rating);
-            const isInWishlist = window.STHeader?.AppState?.wishlist?.includes(product.id) || false;
-
-            html += `
-                <div class="hot-product-card" data-product-id="${product.id}">
-                    <div class="hot-product-image" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
-                        <img src="${image}" alt="${product.name || 'Product'}" loading="lazy"
-                             onerror="this.src='https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product'">
-                        ${discountPercent > 0 ? `<span class="hot-product-discount" data-translate="discount_percent">-${discountPercent}%</span>` : ''}
-                        <button class="hot-product-wishlist ${isInWishlist ? 'active' : ''}"
-                                onclick="event.stopPropagation(); window.hotProducts.toggleWishlist('${product.id}')"
-                                aria-label="Add to wishlist">
-                            <i class="fas fa-heart"></i>
-                        </button>
-                    </div>
-                    <div class="hot-product-info" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
-                        <a class="hot-product-name">${product.name || 'Unknown Product'}</a>
-                        ${product.brand ? `<span class="hot-product-brand">${product.brand}</span>` : ''}
-                        <div class="hot-product-price">
-                            <span class="hot-current-price"> ${window.formatCFA(price)}</span>
-                            ${discountPercent > 0 ? `<span class="hot-original-price"> ${window.formatCFA(originalPrice)}</span>` : ''}
-                        </div>
-                        ${rating > 0 ? `
-                            <div class="hot-product-rating">
-                                <span class="hot-stars">${starsHtml}</span>
-                                <span class="hot-reviews">(${reviewCount || 0})</span>
-                            </div>` : ''}
-                    </div>
-                    <div class="hot-product-actions">
-                        <a class="hot-btn-view"
-                           onclick="window.navigateWithUserInfo('/item/?product=${product.id}'); return false;"
-                           data-translate="view_details">
-                            <i class="fas fa-eye"></i>
-                        </a>
-                    </div>
-                </div>`;
-        });
-
-        html += `</div>`;
-        container.innerHTML = html;
+            <div style="text-align:center;padding:40px 20px;background:#f8fafc;border-radius:16px;">
+                <p style="color:#94A3B8;font-size:16px;" data-translate="no_hot_products">No hot products available</p>
+            </div>`;
         if (typeof translateUI === 'function') translateUI();
+        return;
     }
+
+    _cachedReviews = await fetchReviewsFromDB();
+
+    let html = `
+        <div class="hot-products-header">
+            <h2><i class="fas fa-fire"></i> <span data-translate="hot_products_title">Hot Products</span></h2>
+            <a href="/product/?filter=hot" class="hot-view-all" data-translate="view_all">View All <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="hot-products-grid">`;
+
+    products.forEach(product => {
+        const image = product.image || product.images?.[0] || 'https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product';
+
+        /* ────────────────────────────────────────────────
+           REAL DB FIELDS (from get_hot_products + deals join):
+             product.price            → base price
+             product.deal_discount    → % off (0 = no deal)
+             product.discounted_price → final price if deal
+             product.is_deal          → boolean
+           ──────────────────────────────────────────────── */
+        const basePrice   = Number(product.price || 0);
+        const hasDeal     = product.is_deal === true || Number(product.deal_discount || 0) > 0;
+        const discountPct = hasDeal ? Math.round(Number(product.deal_discount || 0)) : 0;
+        const finalPrice  = hasDeal
+            ? Number(product.discounted_price || (basePrice * (1 - discountPct / 100)))
+            : basePrice;
+        const originalPrice = hasDeal ? basePrice : null;
+
+        const rating      = getAverageRating(product.id);
+        const reviewCount = getReviewCount(product.id);
+
+        const starsHtml    = renderStars(rating);
+        const isInWishlist = window.STHeader?.AppState?.wishlist?.includes(product.id) || false;
+
+        html += `
+            <div class="hot-product-card" data-product-id="${product.id}">
+                <div class="hot-product-image" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
+                    <img src="${image}" alt="${product.name || 'Product'}" loading="lazy"
+                         onerror="this.src='https://placehold.co/400x400/6C3CE1/FFFFFF?text=Product'">
+                    ${discountPct > 0 ? `<span class="hot-product-discount" data-translate="discount_percent">-${discountPct}%</span>` : ''}
+                    <button class="hot-product-wishlist ${isInWishlist ? 'active' : ''}"
+                            onclick="event.stopPropagation(); window.hotProducts.toggleWishlist('${product.id}')"
+                            aria-label="Add to wishlist">
+                        <i class="fas fa-heart"></i>
+                    </button>
+                </div>
+                <div class="hot-product-info" onclick="window.navigateWithUserInfo('/item/?product=${product.id}')">
+                    <a class="hot-product-name">${product.name || 'Unknown Product'}</a>
+                    ${product.brand ? `<span class="hot-product-brand">${product.brand}</span>` : ''}
+                    <div class="hot-product-price">
+                        <span class="hot-current-price">${window.formatCFA(finalPrice)}</span>
+                        ${hasDeal ? `<span class="hot-original-price">${window.formatCFA(originalPrice)}</span>` : ''}
+                    </div>
+                    ${rating > 0 ? `
+                        <div class="hot-product-rating">
+                            <span class="hot-stars">${starsHtml}</span>
+                            <span class="hot-reviews">(${reviewCount || 0})</span>
+                        </div>` : ''}
+                </div>
+                <div class="hot-product-actions">
+                
+                    <a class="hot-btn-view"
+                       onclick="window.navigateWithUserInfo('/item/?product=${product.id}'); return false;"
+                       data-translate="view_details">
+                     
+                    </a>
+                </div>
+            </div>`;
+    });
+
+    html += `</div>`;
+    container.innerHTML = html;
+    if (typeof translateUI === 'function') translateUI();
+}
 
     /* ============================================================
        WISHLIST
@@ -730,31 +739,36 @@ function injectHotStyles() {
         .hot-btn-cart:hover:not(:disabled) i {
             transform: translateX(3px);
         }
+.hot-btn-view {
+    /* Layout & Sizing */
+    display: flex;
+    width: 100%;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    box-sizing: border-box;
 
-        .hot-btn-view {
-            width: 44px;
-            height: 44px;
-            padding: 0;
-            border: 2px solid #E2E8F0;
-            background: #ffffff;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            color: #0F172A;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            flex-shrink: 0;
-        }
+    /* Colors & Branding */
+    background-color: #6C3CE1;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
 
-        .hot-btn-view:hover {
-            border-color: #6C3CE1;
-            color: #6C3CE1;
-            background: rgba(108,60,225,0.05);
-            transform: translateY(-2px);
-        }
+    /* Typography */
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+
+    /* Interaction & Effects */
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 6px -1px rgba(108, 60, 225, 0.1), 
+                0 2px 4px -1px rgba(108, 60, 225, 0.06);
+}
+
+
+
 
         /* Loading */
         .hot-loading {
@@ -882,12 +896,7 @@ function injectHotStyles() {
                 font-size: 12px;
             }
 
-            .hot-btn-view {
-                width: 38px;
-                height: 38px;
-                border-radius: 10px;
-                font-size: 13px;
-            }
+     
 
             .hot-product-wishlist {
                 width: 32px;
@@ -975,12 +984,7 @@ function injectHotStyles() {
                 font-size: 10px !important;
             }
 
-            .hot-btn-view {
-                width: 32px !important;
-                height: 32px !important;
-                font-size: 11px !important;
-                border-radius: 9px !important;
-            }
+      
 
             .hot-product-wishlist {
                 width: 28px !important;
