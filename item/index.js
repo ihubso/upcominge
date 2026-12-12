@@ -296,52 +296,72 @@ function escapeHtml(s) {
     /* ============================================================
        PRODUCT FETCH (SECURED & OPTIMIZED)
        ============================================================ */
-    async function fetchProductDetails(productId) {
-        const client = getSupabaseClient();
-        if (!client) return null;
-        try {
-            // ✅ SECURE: Single RPC call gets details, deal info, views, AND review stats
-            const { data, error } = await client.rpc('get_product_details_and_increment_views', { 
-                p_product_id: productId 
-            });
-            
-            if (error) { 
-                console.error('Error fetching product:', error.message); 
-                return null; 
-            }
-            if (!data || data.length === 0) return null;
+async function fetchProductDetails(query) {
+    const client = getSupabaseClient();
+    if (!client) return null;
 
-            const product = data[0];
+    const raw = String(query || '').trim();
+    if (!raw) return null;
 
-            // Parse JSON strings if necessary
-            if (typeof product.variants === 'string') { 
-                try { product.variants = JSON.parse(product.variants); } catch { product.variants = []; } 
-            }
-            if (typeof product.images === 'string') { 
-                try { product.images = JSON.parse(product.images); } catch { product.images = [product.image]; } 
-            }
-            if (!Array.isArray(product.images)) product.images = [product.image];
-            
-            // Map deal info from RPC response
-            if (product.is_deal) {
-                product.isDeal = true;
-                product.discount = product.deal_discount;
-                product.originalPrice = product.price;
-            } else {
-                product.isDeal = false;
-                product.discount = 0;
-            }
-            
-            // ✅ Map rating and review count directly from the RPC response
-            product.rating = product.rating || 0;
-            product.reviewCount = product.review_count || 0;
-            
-            return product;
-        } catch (err) { 
-            console.error('Error:', err.message); 
-            return null; 
+    try {
+        // 🔒 One RPC — server decides id / slug / name
+        const { data, error } = await client.rpc(
+            'get_product_details_and_increment_views',
+            { p_product_id: raw }
+        );
+
+        if (error) {
+            console.error('RPC error:', error.message);
+            return null;
         }
+        if (!data?.length) return null;
+
+        const product = normalizeProduct(data[0]);
+
+        // ✅ If URL was name/id but product has a slug → rewrite URL to slug
+        if (product.slug) {
+            const currentQuery = new URLSearchParams(location.search).get('product');
+            if (currentQuery !== product.slug) {
+                const cleanUrl = `${location.pathname}?product=${encodeURIComponent(product.slug)}`;
+                history.replaceState({ product: product.slug }, '', cleanUrl);
+            }
+        }
+
+        return product;
+    } catch (err) {
+        console.error('fetchProductDetails error:', err.message);
+        return null;
     }
+}
+
+// Shared normalizer — parses JSON + maps deal/rating
+function normalizeProduct(product) {
+    if (!product) return null;
+
+    if (typeof product.variants === 'string') {
+        try { product.variants = JSON.parse(product.variants); }
+        catch { product.variants = []; }
+    }
+    if (typeof product.images === 'string') {
+        try { product.images = JSON.parse(product.images); }
+        catch { product.images = [product.image]; }
+    }
+    if (!Array.isArray(product.images)) product.images = [product.image];
+
+    if (product.is_deal) {
+        product.isDeal = true;
+        product.discount = Number(product.deal_discount) || 0;
+        product.originalPrice = Number(product.price);
+    } else {
+        product.isDeal = false;
+        product.discount = 0;
+    }
+
+    product.rating = product.rating || 0;
+    product.reviewCount = product.review_count || 0;
+
+    return product;
+}
 
     async function fetchAllDeals() {
         const client = getSupabaseClient();
@@ -1226,41 +1246,33 @@ if (specsmanEl) {
     /* ============================================================
        LOAD PRODUCT
        ============================================================ */
-    async function loadProduct() {
-        const params = new URLSearchParams(location.search);
-        const id = params.get('product') || params.get('id');
+async function loadProduct() {
+    const params = new URLSearchParams(location.search);
+    const idOrSlug = params.get('product') || params.get('id');
 
-        const loading  = document.getElementById('loadingState');
-        const notFound = document.getElementById('notFoundState');
+    const loading  = document.getElementById('loadingState');
+    const notFound = document.getElementById('notFoundState');
 
-        if (!id) {
+    if (!idOrSlug) {
+        loading?.classList.add('hidden');
+        notFound?.classList.remove('hidden');
+        return;
+    }
+
+    try {
+        const product = await fetchProductDetails(idOrSlug);
+        if (!product) {
             loading?.classList.add('hidden');
             notFound?.classList.remove('hidden');
             return;
         }
-
-        try {
-            let product = await fetchProductDetails(id);
-            if (!product) {
-                const all = await getAllProducts();
-                const norm = String(id).trim().toLowerCase();
-                product = all.find(p =>
-                    String(p.id).toLowerCase() === norm ||
-                    p.name?.toLowerCase().includes(norm)
-                );
-            }
-            if (!product) {
-                loading?.classList.add('hidden');
-                notFound?.classList.remove('hidden');
-                return;
-            }
-            await renderProduct(product);
-        } catch (e) {
-            console.error('Load product error:', e);
-            loading?.classList.add('hidden');
-            notFound?.classList.remove('hidden');
-        }
+        await renderProduct(product);
+    } catch (e) {
+        console.error('Load product error:', e);
+        loading?.classList.add('hidden');
+        notFound?.classList.remove('hidden');
     }
+}
 
     /* ============================================================
        REVIEW DROPDOWN

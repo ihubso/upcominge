@@ -17,6 +17,10 @@ export default function handler(req, res) {
     <loc>${SITE_URL}/sitemapproducts.xml</loc>
     <lastmod>${now}</lastmod>
   </sitemap>
+  <sitemap>
+    <loc>${SITE_URL}/sitemapnameproducts.xml</loc>
+    <lastmod>${now}</lastmod>
+  </sitemap>
 </sitemapindex>`;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

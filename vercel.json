@@ -3,6 +3,7 @@
     { "source": "/sitemap.xml",              "destination": "/api/sitemap" },
     { "source": "/sitemapproducts.xml",     "destination": "/api/sitemapproducts" },
     { "source": "/sitemapcategories.xml",   "destination": "/api/sitemapcategories" },
+    { "source": "/sitemapnameproducts.xml",   "destination": "/api/sitemapnameproducts" },
     { "source": "/llms.txt",                 "destination": "/api/llms" }
   ]
 }
