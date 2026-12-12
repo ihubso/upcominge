@@ -10,11 +10,11 @@ export default function handler(req, res) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
-    <loc>${SITE_URL}/sitemap-categories.xml</loc>
+    <loc>${SITE_URL}/sitemapcategories.xml</loc>
     <lastmod>${now}</lastmod>
   </sitemap>
   <sitemap>
-    <loc>${SITE_URL}/sitemap-products.xml</loc>
+    <loc>${SITE_URL}/sitemapproducts.xml</loc>
     <lastmod>${now}</lastmod>
   </sitemap>
 </sitemapindex>`;
