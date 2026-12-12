@@ -1,6 +1,8 @@
 {
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/llms.txt",    "destination": "/api/llms" }
+    { "source": "/sitemap.xml",              "destination": "/api/sitemap" },
+    { "source": "/sitemap-products.xml",     "destination": "/api/sitemap-products" },
+    { "source": "/sitemap-categories.xml",   "destination": "/api/sitemap-categories" },
+    { "source": "/llms.txt",                 "destination": "/api/llms" }
   ]
 }
